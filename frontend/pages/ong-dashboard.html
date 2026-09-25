@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel da ONG — EquiPets</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="data:,">
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <header class="bg-white border-b border-gray-100 sticky top-0 z-10">
+    <nav class="max-w-6xl mx-auto flex items-center justify-between px-4 py-3">
+      <a href="/index.html" class="flex items-center gap-2 font-bold text-emerald-700 text-xl">🐾 EquiPets</a>
+      <div id="nav-area-usuario" class="flex items-center gap-4"></div>
+    </nav>
+  </header>
+
+  <section class="max-w-6xl mx-auto px-4 py-10">
+    <h1 class="text-2xl font-bold mb-1">Painel da ONG</h1>
+    <p class="text-gray-500 text-sm mb-6">Gerencie seus pets e as solicitações de adoção recebidas.</p>
+
+    <!-- Cartões de estatísticas, preenchidos via JavaScript (função carregarEstatisticas) -->
+    <div id="estatisticas" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-10"></div>
+
+    <!-- ==================== Abas (Meus pets / Solicitações recebidas) ====================
+         Aqui NÃO existe navegação de verdade entre páginas: as duas "abas" são
+         apenas <div>s que mostramos/escondemos via JavaScript (ver ativarAba()). -->
+    <div class="flex gap-2 mb-6 border-b">
+      <button id="tab-pets" class="px-4 py-2 text-sm font-medium border-b-2 border-emerald-600 text-emerald-600">Meus pets</button>
+      <button id="tab-solicitacoes" class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500">Solicitações recebidas</button>
+    </div>
+
+    <!-- ---- Aba: meus pets ---- -->
+    <div id="painel-pets">
+      <button id="btn-novo-pet" class="mb-5 bg-emerald-600 text-white font-semibold px-4 py-2.5 rounded-xl hover:bg-emerald-700 text-sm">
+        + Cadastrar novo pet
+      </button>
+
+      <!-- Formulário de novo pet: começa escondido ("hidden"). O botão acima
+           só alterna a classe "hidden" para mostrar/esconder ele. -->
+      <form id="form-novo-pet" class="hidden bg-white border border-gray-100 rounded-xl p-5 mb-6 grid sm:grid-cols-2 gap-3">
+        <input type="text" name="nome" placeholder="Nome do pet" required class="border rounded-lg px-3 py-2 text-sm">
+        <select name="especie" required class="border rounded-lg px-3 py-2 text-sm">
+          <option value="">Espécie</option>
+          <option value="cachorro">Cachorro</option>
+          <option value="gato">Gato</option>
+          <option value="outro">Outro</option>
+        </select>
+        <input type="text" name="raca" placeholder="Raça (padrão: SRD)" class="border rounded-lg px-3 py-2 text-sm">
+        <input type="number" name="idade_anos" placeholder="Idade (anos)" min="0" class="border rounded-lg px-3 py-2 text-sm">
+        <select name="porte" class="border rounded-lg px-3 py-2 text-sm">
+          <option value="">Porte</option>
+          <option value="pequeno">Pequeno</option>
+          <option value="medio">Médio</option>
+          <option value="grande">Grande</option>
+        </select>
+        <select name="sexo" class="border rounded-lg px-3 py-2 text-sm">
+          <option value="">Sexo</option>
+          <option value="macho">Macho</option>
+          <option value="femea">Fêmea</option>
+        </select>
+        <select name="nivel_energia" class="border rounded-lg px-3 py-2 text-sm">
+          <option value="baixo">Energia baixa</option>
+          <option value="moderado" selected>Energia moderada</option>
+          <option value="alto">Energia alta</option>
+        </select>
+        <!-- Campo de upload de foto de verdade (arquivo), em vez de só uma URL de texto.
+             O atributo "accept" já filtra no seletor de arquivos do sistema
+             operacional, mostrando só imagens — mas o backend também valida
+             o tipo do arquivo (veja middleware/upload.js), por segurança. -->
+        <div class="sm:col-span-2">
+          <label class="text-sm font-medium block mb-1">Foto do pet (opcional)</label>
+          <input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/gif" class="text-sm">
+        </div>
+        <textarea name="descricao" placeholder="Descrição do pet" rows="3" class="border rounded-lg px-3 py-2 text-sm sm:col-span-2"></textarea>
+        <div class="flex gap-4 sm:col-span-2 text-sm">
+          <label class="flex items-center gap-1.5"><input type="checkbox" name="castrado" class="rounded"> Castrado</label>
+          <label class="flex items-center gap-1.5"><input type="checkbox" name="vacinado" class="rounded"> Vacinado</label>
+          <label class="flex items-center gap-1.5"><input type="checkbox" name="possui_deficiencia" class="rounded"> Necessidades especiais</label>
+          <label class="flex items-center gap-1.5"><input type="checkbox" name="srd" checked class="rounded"> SRD</label>
+        </div>
+        <button type="submit" class="bg-emerald-600 text-white font-semibold px-4 py-2.5 rounded-xl hover:bg-emerald-700 text-sm sm:col-span-2">
+          Salvar pet
+        </button>
+        <p id="msg-novo-pet" class="text-sm sm:col-span-2"></p>
+      </form>
+
+      <!-- Lista dos pets já cadastrados por esta ONG -->
+      <div id="lista-meus-pets" class="grid sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+    </div>
+
+    <!-- ---- Aba: solicitações recebidas (começa escondida) ---- -->
+    <div id="painel-solicitacoes" class="hidden">
+      <div id="lista-solicitacoes" class="space-y-4"></div>
+    </div>
+  </section>
+
+  <script src="/js/api.js"></script>
+  <script>
+    // Proteção de rota: só ONG logada pode ver este painel.
+    if (!Sessao.logado() || !Sessao.ehOng()) {
+      window.location.href = "/pages/login.html";
+    }
+
+    // ==================== Lógica das abas ====================
+    const tabPets = document.getElementById("tab-pets");
+    const tabSolicitacoes = document.getElementById("tab-solicitacoes");
+    const painelPets = document.getElementById("painel-pets");
+    const painelSolicitacoes = document.getElementById("painel-solicitacoes");
+
+    // Alterna qual painel fica visível e qual aba fica destacada.
+    function ativarAba(aba) {
+      const ehPets = aba === "pets";
+      painelPets.classList.toggle("hidden", !ehPets);
+      painelSolicitacoes.classList.toggle("hidden", ehPets);
+      tabPets.className = `px-4 py-2 text-sm font-medium border-b-2 ${ehPets ? "border-emerald-600 text-emerald-600" : "border-transparent text-gray-500"}`;
+      tabSolicitacoes.className = `px-4 py-2 text-sm font-medium border-b-2 ${!ehPets ? "border-emerald-600 text-emerald-600" : "border-transparent text-gray-500"}`;
+      // Só busca as solicitações na API quando o usuário realmente clica
+      // nessa aba (evita gastar uma requisição desnecessária se ele nunca abrir).
+      if (!ehPets) carregarSolicitacoes();
+    }
+    tabPets.addEventListener("click", () => ativarAba("pets"));
+    tabSolicitacoes.addEventListener("click", () => ativarAba("solicitacoes"));
+
+    // ==================== Estatísticas do topo ====================
+    async function carregarEstatisticas() {
+      try {
+        const s = await apiFetch("/ong/estatisticas");
+        // Array de objetos: cada um vira um "cartão" na grade.
+        const cartoes = [
+          { rotulo: "Total de pets", valor: s.totalPets },
+          { rotulo: "Disponíveis", valor: s.disponiveis },
+          { rotulo: "Em processo", valor: s.emProcesso },
+          { rotulo: "Adotados", valor: s.adotados },
+          { rotulo: "Solicitações pendentes", valor: s.solicitacoesPendentes },
+        ];
+        document.getElementById("estatisticas").innerHTML = cartoes.map(c => `
+          <div class="bg-white border border-gray-100 rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-emerald-600">${c.valor}</p>
+            <p class="text-xs text-gray-500">${c.rotulo}</p>
+          </div>
+        `).join("");
+      } catch (err) { console.error(err); } // se falhar, só loga no console (não é crítico pra tela)
+    }
+
+    // ==================== Aba "Meus pets" ====================
+    const btnNovoPet = document.getElementById("btn-novo-pet");
+    const formNovoPet = document.getElementById("form-novo-pet");
+    // Clicar no botão simplesmente mostra/esconde o formulário.
+    btnNovoPet.addEventListener("click", () => formNovoPet.classList.toggle("hidden"));
+
+    // Igual ao js/cartoes-pets.js, mas devolvendo [texto, classe] em vez de objeto.
+    function rotuloStatus(status) {
+      const mapa = {
+        disponivel:  ["Disponível", "bg-emerald-100 text-emerald-700"],
+        em_processo: ["Em processo", "bg-amber-100 text-amber-700"],
+        adotado:     ["Adotado", "bg-gray-200 text-gray-600"],
+      };
+      return mapa[status] || mapa.disponivel;
+    }
+
+    async function carregarMeusPets() {
+      const container = document.getElementById("lista-meus-pets");
+      container.innerHTML = `<p class="text-gray-400 col-span-full">Carregando...</p>`;
+      try {
+        // GET /api/pets/ong/meus — o backend filtra automaticamente pelos
+        // pets que pertencem à ONG logada (usa req.usuario.id do token).
+        const pets = await apiFetch("/pets/ong/meus");
+        if (pets.length === 0) {
+          container.innerHTML = `<p class="text-gray-400 col-span-full">Você ainda não cadastrou nenhum pet.</p>`;
+          return;
+        }
+        container.innerHTML = pets.map(p => {
+          const [rotulo, classe] = rotuloStatus(p.status);
+          return `
+            <div class="bg-white border border-gray-100 rounded-xl p-4">
+              <div class="flex justify-between items-start mb-2">
+                <h3 class="font-semibold">${p.nome}</h3>
+                <span class="text-xs px-2 py-1 rounded-full ${classe}">${rotulo}</span>
+              </div>
+              <p class="text-xs text-gray-500 mb-3">${p.especie} · ${p.raca || "SRD"} · ${p.porte || "-"}</p>
+              <div class="flex gap-2 text-xs">
+                <a href="/pages/pet-detalhe.html?id=${p.id}" class="text-emerald-600 hover:underline">Ver</a>
+                <a href="/pages/pet-editar.html?id=${p.id}" class="text-gray-600 hover:underline">Editar</a>
+                <!-- Só mostra o botão de excluir se o pet ainda não foi adotado. -->
+                ${p.status !== "adotado" ? `<button data-id="${p.id}" class="btn-excluir text-red-500 hover:underline">Excluir</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        // Depois de inserir o HTML na tela, buscamos TODOS os botões ".btn-excluir"
+        // (um para cada pet) e adicionamos um "escutador" de clique em cada um.
+        // "data-id" é um atributo customizado que guardamos no HTML acima, só
+        // para saber qual pet cada botão representa.
+        container.querySelectorAll(".btn-excluir").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            if (!confirm("Tem certeza que deseja excluir este pet?")) return; // confirm() = caixa de diálogo nativa do navegador
+            try {
+              await apiFetch(`/pets/${btn.dataset.id}`, { method: "DELETE" });
+              carregarMeusPets();     // recarrega a lista, já sem o pet excluído
+              carregarEstatisticas(); // atualiza os números do topo também
+            } catch (err) { alert(err.message); }
+          });
+        });
+      } catch (err) {
+        container.innerHTML = `<p class="text-red-500 col-span-full">${err.message}</p>`;
+      }
+    }
+
+    formNovoPet.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+
+      // Diferente do JSON.stringify que usávamos antes, aqui montamos um
+      // FormData: ele já pega automaticamente todos os campos de texto do
+      // formulário (incluindo o arquivo escolhido no input "foto"), no
+      // formato "multipart/form-data" que o multer (no backend) sabe ler.
+      const fd = new FormData(form);
+
+      // FormData só inclui checkboxes MARCADOS, e com valor "on" (não true/false).
+      // Por isso sobrescrevemos manualmente com "1"/"0", que é o formato que
+      // nosso backend espera (função paraBit em routes/pets.js).
+      fd.set("castrado", form.castrado.checked ? "1" : "0");
+      fd.set("vacinado", form.vacinado.checked ? "1" : "0");
+      fd.set("possui_deficiencia", form.possui_deficiencia.checked ? "1" : "0");
+      fd.set("srd", form.srd.checked ? "1" : "0");
+
+      const msg = document.getElementById("msg-novo-pet");
+      try {
+        // body agora é "fd" (o FormData), sem JSON.stringify — apiFetch()
+        // detecta isso sozinho e ajusta os cabeçalhos (veja js/api.js).
+        await apiFetch("/pets", { method: "POST", body: fd });
+        msg.className = "text-sm sm:col-span-2 text-emerald-600";
+        msg.textContent = "Pet cadastrado com sucesso!";
+        form.reset(); // limpa todos os campos do formulário
+        carregarMeusPets();
+        carregarEstatisticas();
+      } catch (err) {
+        msg.className = "text-sm sm:col-span-2 text-red-500";
+        msg.textContent = err.message;
+      }
+    });
+
+    // ==================== Aba "Solicitações recebidas" ====================
+    async function carregarSolicitacoes() {
+      const container = document.getElementById("lista-solicitacoes");
+      container.innerHTML = `<p class="text-gray-400">Carregando...</p>`;
+      try {
+        const lista = await apiFetch("/adocoes/recebidas");
+        if (lista.length === 0) {
+          container.innerHTML = `<p class="text-gray-400">Nenhuma solicitação recebida ainda.</p>`;
+          return;
+        }
+        const statusRotulo = { pendente: "Pendente", em_analise: "Em análise", aprovado: "Aprovado", recusado: "Recusado", cancelado: "Cancelado" };
+
+        container.innerHTML = lista.map(s => `
+          <div class="bg-white border border-gray-100 rounded-xl p-5">
+            <div class="flex flex-wrap justify-between gap-2 mb-2">
+              <div>
+                <h3 class="font-semibold">${s.adotante_nome} → ${s.pet_nome}</h3>
+                <p class="text-xs text-gray-500">Score de compatibilidade: <strong class="text-emerald-600">${s.score_compatibilidade}/100</strong> · Status: ${statusRotulo[s.status] || s.status}</p>
+              </div>
+              <!-- Botões de Aprovar/Recusar só aparecem se a solicitação ainda
+                   não foi decidida (pendente ou em análise). -->
+              ${s.status === "pendente" || s.status === "em_analise" ? `
+                <div class="flex gap-2 text-xs">
+                  <button data-id="${s.id}" data-status="aprovado" class="btn-status bg-emerald-600 text-white px-3 py-1.5 rounded-lg">Aprovar</button>
+                  <button data-id="${s.id}" data-status="recusado" class="btn-status bg-red-100 text-red-600 px-3 py-1.5 rounded-lg">Recusar</button>
+                </div>
+              ` : ""}
+            </div>
+            <p class="text-sm text-gray-600 mb-2">"${s.mensagem || "Sem mensagem."}"</p>
+            <div class="text-xs text-gray-500 grid sm:grid-cols-2 gap-1">
+              <p>📞 ${s.adotante_telefone || "-"} · ✉️ ${s.adotante_email}</p>
+              <p>🏠 ${s.tipo_moradia || "-"} · Rotina: ${s.rotina || "-"} · Experiência: ${s.experiencia_com_pets || "-"}</p>
+            </div>
+          </div>
+        `).join("");
+
+        // Um único listener de clique serve tanto para os botões "Aprovar"
+        // quanto "Recusar": o valor exato (aprovado/recusado) vem do
+        // atributo data-status de cada botão.
+        container.querySelectorAll(".btn-status").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            try {
+              await apiFetch(`/adocoes/${btn.dataset.id}/status`, {
+                method: "PUT",
+                body: JSON.stringify({ status: btn.dataset.status }),
+              });
+              // Depois de aprovar/recusar, recarregamos tudo que pode ter mudado:
+              // a própria lista de solicitações, os pets (o status deles muda)
+              // e as estatísticas do topo.
+              carregarSolicitacoes();
+              carregarMeusPets();
+              carregarEstatisticas();
+            } catch (err) { alert(err.message); }
+          });
+        });
+      } catch (err) {
+        container.innerHTML = `<p class="text-red-500">${err.message}</p>`;
+      }
+    }
+
+    // Assim que a página abre, já carregamos as estatísticas e a lista de pets
+    // (a aba "solicitações" só carrega quando o usuário clica nela).
+    carregarEstatisticas();
+    carregarMeusPets();
+  </script>
+</body>
+</html>

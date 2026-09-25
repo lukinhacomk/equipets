@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pets disponíveis — EquiPets</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="data:,">
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <!-- Navbar (igual em todas as páginas, para manter a identidade visual) -->
+  <header class="bg-white border-b border-gray-100 sticky top-0 z-10">
+    <nav class="max-w-6xl mx-auto flex items-center justify-between px-4 py-3">
+      <a href="/index.html" class="flex items-center gap-2 font-bold text-emerald-700 text-xl">🐾 EquiPets</a>
+      <div class="hidden md:flex items-center gap-6 text-sm font-medium text-gray-600">
+        <a href="/pages/pets.html" class="text-emerald-600">Ver pets</a>
+        <a href="/index.html#sobre" class="hover:text-emerald-600">Sobre</a>
+      </div>
+      <div id="nav-area-usuario" class="flex items-center gap-4"></div>
+    </nav>
+  </header>
+
+  <section class="max-w-6xl mx-auto px-4 py-10">
+    <h1 class="text-2xl font-bold mb-6">Encontre seu novo companheiro</h1>
+
+    <!-- ==================== Formulário de filtros ====================
+         Não usamos um <button type="submit"> com recarregamento de página:
+         o JavaScript no final intercepta o "submit" do formulário e busca
+         os pets via API, sem sair da página. -->
+    <form id="form-filtros" class="grid sm:grid-cols-2 md:grid-cols-5 gap-3 bg-white p-4 rounded-xl border border-gray-100 mb-8">
+      <select name="especie" class="border rounded-lg px-3 py-2 text-sm">
+        <option value="">Espécie (todas)</option>
+        <option value="cachorro">Cachorro</option>
+        <option value="gato">Gato</option>
+        <option value="outro">Outro</option>
+      </select>
+      <select name="porte" class="border rounded-lg px-3 py-2 text-sm">
+        <option value="">Porte (todos)</option>
+        <option value="pequeno">Pequeno</option>
+        <option value="medio">Médio</option>
+        <option value="grande">Grande</option>
+      </select>
+      <select name="sexo" class="border rounded-lg px-3 py-2 text-sm">
+        <option value="">Sexo (todos)</option>
+        <option value="macho">Macho</option>
+        <option value="femea">Fêmea</option>
+      </select>
+      <input type="text" name="cidade" placeholder="Cidade da ONG" class="border rounded-lg px-3 py-2 text-sm">
+      <button type="submit" class="bg-emerald-600 text-white rounded-lg px-3 py-2 text-sm font-medium hover:bg-emerald-700">Filtrar</button>
+    </form>
+
+    <!-- Aqui entram os cards de pets, gerados dinamicamente pelo JavaScript -->
+    <div id="grade-pets" class="grid sm:grid-cols-2 md:grid-cols-3 gap-5"></div>
+
+    <!-- Controles de paginação (Anterior / Página X de Y / Próxima).
+         Começa vazio e só é preenchido via JavaScript quando existe mais de
+         uma página de resultados (ver função montarPaginacao). -->
+    <div id="paginacao" class="flex items-center justify-center gap-4 mt-8"></div>
+  </section>
+
+  <footer class="bg-gray-900 text-gray-300 text-sm mt-10">
+    <div class="max-w-6xl mx-auto px-4 py-8 text-center">
+      <p>© 2026 EquiPets — Projeto de TCC, ETEC de Lins.</p>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/cartoes-pets.js"></script>
+  <script>
+    // Pega uma referência ao elemento <form> pelo id, para poder "escutar" eventos nele.
+    const formFiltros = document.getElementById("form-filtros");
+
+    // Guarda em qual página o usuário está agora. Como é uma variável "solta"
+    // (fora de qualquer função), ela mantém seu valor entre os cliques nos
+    // botões de paginação e nos filtros.
+    let paginaAtual = 1;
+
+    // Quantos pets mostrar por página. Combinado com "md:grid-cols-3" do CSS,
+    // 9 pets formam exatamente 3 linhas completas de 3 colunas.
+    const PETS_POR_PAGINA = 9;
+
+    // Lê os valores atualmente preenchidos no formulário e monta um objeto de filtros.
+    function filtrosAtuais() {
+      // FormData lê automaticamente todos os campos de um <form>, pelo atributo "name".
+      const dados = new FormData(formFiltros);
+      const filtros = {
+        status: "disponivel", // sempre buscamos só pets disponíveis nesta página
+        pagina: paginaAtual,
+        porPagina: PETS_POR_PAGINA,
+      };
+
+      // .entries() percorre cada par [nome do campo, valor] do formulário.
+      for (const [chave, valor] of dados.entries()) {
+        if (valor) filtros[chave] = valor; // só inclui no filtro se o campo não estiver vazio
+      }
+      return filtros;
+    }
+
+    // Monta (ou limpa) os botões de "Anterior" / "Próxima" com base nos
+    // metadados de paginação que a API devolveu (pagina, totalPaginas).
+    function montarPaginacao(resposta) {
+      const container = document.getElementById("paginacao");
+
+      // Se não tem nem uma segunda página, não faz sentido mostrar os controles.
+      if (!resposta || resposta.totalPaginas <= 1) {
+        container.innerHTML = "";
+        return;
+      }
+
+      const { pagina, totalPaginas } = resposta;
+
+      // O atributo "disabled" desabilita o botão (ex: não faz sentido clicar
+      // em "Anterior" já estando na página 1).
+      container.innerHTML = `
+        <button id="btn-pagina-anterior" ${pagina <= 1 ? "disabled" : ""}
+          class="px-4 py-2 text-sm font-medium rounded-lg border ${pagina <= 1 ? "text-gray-300 border-gray-200 cursor-not-allowed" : "text-gray-700 border-gray-300 hover:bg-gray-100"}">
+          ← Anterior
+        </button>
+        <span class="text-sm text-gray-600">Página ${pagina} de ${totalPaginas}</span>
+        <button id="btn-pagina-proxima" ${pagina >= totalPaginas ? "disabled" : ""}
+          class="px-4 py-2 text-sm font-medium rounded-lg border ${pagina >= totalPaginas ? "text-gray-300 border-gray-200 cursor-not-allowed" : "text-gray-700 border-gray-300 hover:bg-gray-100"}">
+          Próxima →
+        </button>
+      `;
+
+      // Os botões só existem no DOM se não estiverem desabilitados pela
+      // condição acima... na verdade sempre existem (o "disabled" é um
+      // atributo, não remove o elemento), então sempre buscamos eles, mas o
+      // navegador já impede o clique sozinho quando "disabled" está presente.
+      const btnAnterior = document.getElementById("btn-pagina-anterior");
+      const btnProxima = document.getElementById("btn-pagina-proxima");
+
+      btnAnterior.addEventListener("click", () => {
+        paginaAtual--;
+        carregarPagina();
+        window.scrollTo({ top: 0, behavior: "smooth" }); // volta pro topo da lista
+      });
+      btnProxima.addEventListener("click", () => {
+        paginaAtual++;
+        carregarPagina();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    // Função central: busca a página atual de pets e atualiza os controles
+    // de paginação com base na resposta da API.
+    async function carregarPagina() {
+      const resposta = await carregarPetsEmGrade("grade-pets", filtrosAtuais());
+      montarPaginacao(resposta);
+    }
+
+    // "submit" é o evento disparado quando o formulário é enviado
+    // (ex: clicando no botão "Filtrar" ou apertando Enter em um campo).
+    formFiltros.addEventListener("submit", (e) => {
+      e.preventDefault(); // impede o comportamento padrão do navegador (recarregar a página)
+      paginaAtual = 1; // toda vez que os filtros mudam, voltamos para a primeira página
+      carregarPagina();
+    });
+
+    // Já carrega a primeira página assim que a página abre, mesmo sem o
+    // usuário ter mexido nos filtros ainda.
+    carregarPagina();
+  </script>
+</body>
+</html>

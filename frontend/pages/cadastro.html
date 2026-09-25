@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Criar conta — EquiPets</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="data:,">
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <header class="bg-white border-b border-gray-100">
+    <nav class="max-w-6xl mx-auto flex items-center justify-between px-4 py-3">
+      <a href="/index.html" class="flex items-center gap-2 font-bold text-emerald-700 text-xl">🐾 EquiPets</a>
+    </nav>
+  </header>
+
+  <section class="max-w-lg mx-auto px-4 py-12">
+    <h1 class="text-2xl font-bold mb-1">Criar conta</h1>
+    <p class="text-gray-500 text-sm mb-6">Escolha o tipo de conta e preencha seus dados.</p>
+
+    <!-- Botões que alternam entre os dois "modos" de cadastro (adotante ou ONG).
+         Eles NÃO fazem parte do <form> em si: são apenas botões comuns que,
+         via JavaScript, mudam um campo escondido (input hidden) e mostram/escondem
+         seções do formulário. -->
+    <div class="flex gap-2 mb-6">
+      <button type="button" id="btn-papel-adotante" class="flex-1 border rounded-xl py-2.5 text-sm font-medium">Sou adotante</button>
+      <button type="button" id="btn-papel-ong" class="flex-1 border rounded-xl py-2.5 text-sm font-medium">Sou ONG/protetor</button>
+    </div>
+
+    <form id="form-cadastro" class="bg-white border border-gray-100 rounded-xl p-6 space-y-4">
+      <!-- input "hidden" = não aparece na tela, mas é enviado junto com o formulário.
+           É aqui que guardamos qual papel foi escolhido (adotante/ong). -->
+      <input type="hidden" name="papel" id="campo-papel" value="adotante">
+
+      <!-- ---- Campos comuns a ambos os tipos de conta ---- -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="col-span-2">
+          <label class="text-sm font-medium">Nome completo</label>
+          <input type="text" name="nome" required class="w-full border rounded-lg px-3 py-2 text-sm mt-1">
+        </div>
+        <div class="col-span-2">
+          <label class="text-sm font-medium">E-mail</label>
+          <input type="email" name="email" required class="w-full border rounded-lg px-3 py-2 text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-sm font-medium">Senha</label>
+          <input type="password" name="senha" required minlength="6" class="w-full border rounded-lg px-3 py-2 text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-sm font-medium">Telefone</label>
+          <input type="text" name="telefone" class="w-full border rounded-lg px-3 py-2 text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-sm font-medium">Cidade</label>
+          <input type="text" name="cidade" class="w-full border rounded-lg px-3 py-2 text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-sm font-medium">Estado</label>
+          <input type="text" name="estado" maxlength="2" placeholder="SP" class="w-full border rounded-lg px-3 py-2 text-sm mt-1">
+        </div>
+      </div>
+
+      <!-- ---- Campos exclusivos de ONG ----
+           Começa com a classe "hidden" (escondido) porque o modo padrão é "adotante".
+           O JavaScript alterna essa classe conforme o botão clicado. -->
+      <div id="campos-ong" class="hidden space-y-3 border-t pt-4">
+        <div>
+          <label class="text-sm font-medium">Nome da instituição</label>
+          <input type="text" name="nome_instituicao" class="w-full border rounded-lg px-3 py-2 text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-sm font-medium">CNPJ (opcional)</label>
+          <input type="text" name="cnpj" class="w-full border rounded-lg px-3 py-2 text-sm mt-1">
+        </div>
+        <div>
+          <label class="text-sm font-medium">Descrição da ONG/atuação</label>
+          <textarea name="descricao" rows="3" class="w-full border rounded-lg px-3 py-2 text-sm mt-1"></textarea>
+        </div>
+      </div>
+
+      <!-- ---- Campos exclusivos de adotante ----
+           Usados depois pelo backend para calcular o score de compatibilidade
+           (veja utils/compatibilidade.js). -->
+      <div id="campos-adotante" class="space-y-3 border-t pt-4">
+        <p class="text-xs text-gray-500">Essas informações ajudam a ONG a avaliar a compatibilidade com o pet.</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-sm font-medium">Tipo de moradia</label>
+            <select name="tipo_moradia" class="w-full border rounded-lg px-3 py-2 text-sm mt-1">
+              <option value="casa">Casa</option>
+              <option value="apartamento">Apartamento</option>
+              <option value="chacara">Chácara/sítio</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-sm font-medium">Rotina disponível</label>
+            <select name="rotina" class="w-full border rounded-lg px-3 py-2 text-sm mt-1">
+              <option value="pouco_tempo">Pouco tempo livre</option>
+              <option value="tempo_moderado" selected>Tempo moderado</option>
+              <option value="muito_tempo">Muito tempo livre</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-sm font-medium">Experiência com pets</label>
+            <select name="experiencia_com_pets" class="w-full border rounded-lg px-3 py-2 text-sm mt-1">
+              <option value="nenhuma">Nenhuma</option>
+              <option value="pouca">Pouca</option>
+              <option value="muita">Muita</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 mt-6">
+            <input type="checkbox" name="tem_area_externa" id="tem_area_externa" class="rounded">
+            <label for="tem_area_externa" class="text-sm">Possui área externa</label>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="checkbox" name="outros_animais" id="outros_animais" class="rounded">
+            <label for="outros_animais" class="text-sm">Já possui outros animais</label>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="w-full bg-emerald-600 text-white font-semibold py-2.5 rounded-xl hover:bg-emerald-700">Criar conta</button>
+      <p id="msg-erro" class="text-sm text-red-500"></p>
+      <p class="text-sm text-gray-500 text-center">
+        Já tem conta? <a href="/pages/login.html" class="text-emerald-600 hover:underline">Entrar</a>
+      </p>
+    </form>
+  </section>
+
+  <script src="/js/api.js"></script>
+  <script>
+    // Pega referências aos elementos que vamos manipular via JavaScript.
+    const campoPapel = document.getElementById("campo-papel");
+    const btnAdotante = document.getElementById("btn-papel-adotante");
+    const btnOng = document.getElementById("btn-papel-ong");
+    const camposOng = document.getElementById("campos-ong");
+    const camposAdotante = document.getElementById("campos-adotante");
+
+    // Alterna entre os dois "modos" do formulário: mostra/esconde os blocos de
+    // campos específicos, atualiza o valor do input hidden, e destaca visualmente
+    // o botão selecionado.
+    function selecionarPapel(papel) {
+      campoPapel.value = papel;
+      const ehOng = papel === "ong";
+
+      // classList.toggle("hidden", condicao) adiciona a classe "hidden" se
+      // condicao for true, e remove se for false.
+      camposOng.classList.toggle("hidden", !ehOng);
+      camposAdotante.classList.toggle("hidden", ehOng);
+
+      // Reaplica as classes dos botões, destacando (fundo verde) o que está ativo.
+      btnAdotante.className = `flex-1 border rounded-xl py-2.5 text-sm font-medium ${!ehOng ? "bg-emerald-600 text-white border-emerald-600" : ""}`;
+      btnOng.className = `flex-1 border rounded-xl py-2.5 text-sm font-medium ${ehOng ? "bg-emerald-600 text-white border-emerald-600" : ""}`;
+    }
+
+    btnAdotante.addEventListener("click", () => selecionarPapel("adotante"));
+    btnOng.addEventListener("click", () => selecionarPapel("ong"));
+
+    // Se a página foi aberta com "?papel=ong" na URL (link vindo da home),
+    // já inicia no modo ONG. Caso contrário, começa como "adotante".
+    const papelInicial = new URLSearchParams(window.location.search).get("papel") === "ong" ? "ong" : "adotante";
+    selecionarPapel(papelInicial);
+
+    document.getElementById("form-cadastro").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+
+      // Pega todos os campos de texto/select do formulário de uma vez.
+      const dados = Object.fromEntries(new FormData(form).entries());
+
+      // FormData NÃO inclui checkboxes desmarcados, e o valor de um checkbox
+      // marcado vem como "on" (string), não true/false. Por isso tratamos
+      // esses dois campos manualmente, lendo o .checked de cada input.
+      dados.tem_area_externa = form.tem_area_externa.checked;
+      dados.outros_animais = form.outros_animais.checked;
+
+      const msgErro = document.getElementById("msg-erro");
+      msgErro.textContent = "";
+      try {
+        const { usuario, token } = await apiFetch("/auth/register", {
+          method: "POST",
+          body: JSON.stringify(dados),
+        });
+        Sessao.salvar(usuario, token);
+        window.location.href = usuario.papel === "ong" ? "/pages/ong-dashboard.html" : "/pages/pets.html";
+      } catch (err) {
+        msgErro.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>

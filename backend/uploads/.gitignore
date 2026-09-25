@@ -1,0 +1,14 @@
+# Dependências instaladas (recriadas com "npm install")
+backend/node_modules/
+
+# Variáveis de ambiente reais (segredos) — só o .env.example deve ir para o Git
+backend/.env
+
+# Banco de dados local (gerado automaticamente ao rodar o servidor)
+backend/db/*.sqlite
+backend/db/*.sqlite-*
+
+# Fotos de pets enviadas por upload (arquivos de usuário, não fazem parte do código)
+backend/uploads/*
+!backend/uploads/.gitkeep
+.env

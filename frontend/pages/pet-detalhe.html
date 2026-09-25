@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detalhes do pet — EquiPets</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="data:,">
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <header class="bg-white border-b border-gray-100 sticky top-0 z-10">
+    <nav class="max-w-6xl mx-auto flex items-center justify-between px-4 py-3">
+      <a href="/index.html" class="flex items-center gap-2 font-bold text-emerald-700 text-xl">🐾 EquiPets</a>
+      <div class="hidden md:flex items-center gap-6 text-sm font-medium text-gray-600">
+        <a href="/pages/pets.html" class="hover:text-emerald-600">Ver pets</a>
+      </div>
+      <div id="nav-area-usuario" class="flex items-center gap-4"></div>
+    </nav>
+  </header>
+
+  <section class="max-w-4xl mx-auto px-4 py-10">
+    <!-- Todo o conteúdo desta página é gerado via JavaScript, já que depende
+         de "qual pet" foi escolhido (isso vem de um parâmetro na URL, tipo
+         pet-detalhe.html?id=3). Por isso começamos só com uma mensagem de "Carregando". -->
+    <div id="conteudo-pet">
+      <p class="text-gray-400">Carregando...</p>
+    </div>
+  </section>
+
+  <footer class="bg-gray-900 text-gray-300 text-sm mt-10">
+    <div class="max-w-6xl mx-auto px-4 py-8 text-center">
+      <p>© 2026 EquiPets — Projeto de TCC, ETEC de Lins.</p>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script>
+    // window.location.search pega tudo que vem depois do "?" na URL atual
+    // (ex: "?id=3"). URLSearchParams facilita ler esses valores.
+    const params = new URLSearchParams(window.location.search);
+    const petId = params.get("id"); // pega o valor do parâmetro "id"
+    const container = document.getElementById("conteudo-pet");
+
+    function iconeEspecie(especie) {
+      if (especie === "cachorro") return "🐶";
+      if (especie === "gato") return "🐱";
+      return "🐾";
+    }
+
+    // Decide o que mostrar embaixo das informações do pet: formulário de
+    // solicitação, aviso de indisponível, ou convite para fazer login —
+    // dependendo do status do pet e de quem está acessando a página.
+    function areaSolicitacao(pet) {
+      if (pet.status !== "disponivel") {
+        return `<p class="mt-6 bg-amber-50 text-amber-700 text-sm rounded-lg px-4 py-3">Este pet já está em processo de adoção ou já foi adotado.</p>`;
+      }
+      if (!Sessao.logado()) {
+        return `<a href="/pages/login.html" class="mt-6 inline-block bg-emerald-600 text-white font-semibold px-5 py-3 rounded-xl hover:bg-emerald-700">Entrar para solicitar adoção</a>`;
+      }
+      if (Sessao.ehOng()) {
+        return `<p class="mt-6 text-sm text-gray-500">Contas de ONG/protetor não podem solicitar adoções.</p>`;
+      }
+      // Só chega até aqui se: pet disponível + usuário logado + usuário é adotante.
+      return `
+        <form id="form-adocao" class="mt-6 bg-white border border-gray-100 rounded-xl p-5">
+          <h3 class="font-semibold mb-3">Solicitar adoção de ${pet.nome}</h3>
+          <textarea name="mensagem" rows="3" required placeholder="Conte um pouco sobre por que você quer adotar este pet..."
+            class="w-full border rounded-lg px-3 py-2 text-sm mb-3"></textarea>
+          <button type="submit" class="bg-emerald-600 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-emerald-700 text-sm">
+            Enviar solicitação
+          </button>
+          <p id="msg-adocao" class="text-sm mt-3"></p>
+        </form>
+      `;
+    }
+
+    // Função principal: busca os dados do pet na API e monta a página inteira.
+    async function carregar() {
+      if (!petId) {
+        container.innerHTML = `<p class="text-red-500">Pet não informado.</p>`;
+        return;
+      }
+      try {
+        const pet = await apiFetch(`/pets/${petId}`);
+        document.title = `${pet.nome} — EquiPets`; // atualiza o título da aba do navegador
+
+        // Monta todo o HTML da página de uma vez, usando os dados do pet.
+        container.innerHTML = `
+          <a href="/pages/pets.html" class="text-sm text-emerald-600 hover:underline">← Voltar para a listagem</a>
+          <div class="grid md:grid-cols-2 gap-8 mt-4">
+            <div class="h-72 bg-emerald-50 rounded-2xl flex items-center justify-center text-8xl overflow-hidden">
+              ${pet.foto_url ? `<img src="${pet.foto_url}" class="h-full w-full object-cover" alt="${pet.nome}">` : iconeEspecie(pet.especie)}
+            </div>
+            <div>
+              <h1 class="text-3xl font-bold">${pet.nome}</h1>
+              <p class="text-gray-500 mb-4">${pet.raca || "SRD"} · ${pet.sexo || "-"} · ${pet.idade_anos != null ? pet.idade_anos + " ano(s)" : "idade não informada"}</p>
+              <div class="flex flex-wrap gap-2 text-xs mb-4">
+                <span class="bg-gray-100 px-2 py-1 rounded-full">Porte: ${pet.porte || "-"}</span>
+                <span class="bg-gray-100 px-2 py-1 rounded-full">${pet.castrado ? "Castrado" : "Não castrado"}</span>
+                <span class="bg-gray-100 px-2 py-1 rounded-full">${pet.vacinado ? "Vacinado" : "Vacinação pendente"}</span>
+                ${pet.possui_deficiencia ? `<span class="bg-gray-100 px-2 py-1 rounded-full">Necessidades especiais</span>` : ""}
+              </div>
+              <p class="text-gray-700 mb-4">${pet.descricao || "Sem descrição disponível."}</p>
+              <div class="text-sm text-gray-500 border-t pt-4">
+                <p><strong>ONG/protetor:</strong> ${pet.nome_instituicao || "-"}</p>
+                <p><strong>Localização:</strong> ${pet.ong_cidade || "-"} ${pet.ong_estado ? "/" + pet.ong_estado : ""}</p>
+              </div>
+              ${areaSolicitacao(pet)}
+            </div>
+          </div>
+        `;
+
+        // Só depois de o HTML acima já estar na página é que o formulário
+        // #form-adocao realmente existe no DOM — por isso buscamos ele AGORA,
+        // e não lá no topo do arquivo.
+        const form = document.getElementById("form-adocao");
+        if (form) {
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault(); // evita que o navegador recarregue a página ao enviar o form
+            const mensagemEl = document.getElementById("msg-adocao");
+            const mensagem = new FormData(form).get("mensagem");
+            try {
+              await apiFetch("/adocoes", {
+                method: "POST",
+                body: JSON.stringify({ pet_id: pet.id, mensagem }),
+              });
+              mensagemEl.textContent = "Solicitação enviada com sucesso! A ONG entrará em contato.";
+              mensagemEl.className = "text-sm mt-3 text-emerald-600";
+              form.querySelector("button").disabled = true; // evita clique duplicado
+            } catch (err) {
+              mensagemEl.textContent = err.message;
+              mensagemEl.className = "text-sm mt-3 text-red-500";
+            }
+          });
+        }
+      } catch (err) {
+        container.innerHTML = `<p class="text-red-500">Erro ao carregar pet: ${err.message}</p>`;
+      }
+    }
+
+    carregar(); // dispara tudo assim que o script é executado
+  </script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editar pet — EquiPets</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="data:,">
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <header class="bg-white border-b border-gray-100 sticky top-0 z-10">
+    <nav class="max-w-6xl mx-auto flex items-center justify-between px-4 py-3">
+      <a href="/index.html" class="flex items-center gap-2 font-bold text-emerald-700 text-xl">🐾 EquiPets</a>
+      <div id="nav-area-usuario" class="flex items-center gap-4"></div>
+    </nav>
+  </header>
+
+  <section class="max-w-2xl mx-auto px-4 py-10">
+    <a href="/pages/ong-dashboard.html" class="text-sm text-emerald-600 hover:underline">← Voltar ao painel</a>
+    <h1 class="text-2xl font-bold mt-2 mb-6">Editar pet</h1>
+
+    <!-- Enquanto os dados do pet não chegam da API, mostramos só essa mensagem. -->
+    <div id="carregando" class="text-gray-400">Carregando dados do pet...</div>
+
+    <!-- O formulário começa escondido ("hidden") e só aparece depois que
+         carregarPet() preencher todos os campos com os valores atuais do pet. -->
+    <form id="form-editar-pet" class="hidden bg-white border border-gray-100 rounded-xl p-5 grid sm:grid-cols-2 gap-3">
+
+      <!-- Mostra a foto atual do pet (ou o emoji, se ele não tiver foto). -->
+      <div id="foto-atual-preview" class="sm:col-span-2 h-40 bg-emerald-50 rounded-lg flex items-center justify-center text-5xl overflow-hidden"></div>
+
+      <div class="sm:col-span-2">
+        <label class="text-sm font-medium block mb-1">Trocar foto (opcional)</label>
+        <input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/gif" class="text-sm">
+        <p class="text-xs text-gray-400 mt-1">Deixe em branco para manter a foto atual.</p>
+      </div>
+
+      <input type="text" name="nome" placeholder="Nome do pet" required class="border rounded-lg px-3 py-2 text-sm">
+      <select name="especie" required class="border rounded-lg px-3 py-2 text-sm">
+        <option value="cachorro">Cachorro</option>
+        <option value="gato">Gato</option>
+        <option value="outro">Outro</option>
+      </select>
+      <input type="text" name="raca" placeholder="Raça" class="border rounded-lg px-3 py-2 text-sm">
+      <input type="number" name="idade_anos" placeholder="Idade (anos)" min="0" class="border rounded-lg px-3 py-2 text-sm">
+      <select name="porte" class="border rounded-lg px-3 py-2 text-sm">
+        <option value="pequeno">Pequeno</option>
+        <option value="medio">Médio</option>
+        <option value="grande">Grande</option>
+      </select>
+      <select name="sexo" class="border rounded-lg px-3 py-2 text-sm">
+        <option value="macho">Macho</option>
+        <option value="femea">Fêmea</option>
+      </select>
+      <select name="nivel_energia" class="border rounded-lg px-3 py-2 text-sm">
+        <option value="baixo">Energia baixa</option>
+        <option value="moderado">Energia moderada</option>
+        <option value="alto">Energia alta</option>
+      </select>
+      <!-- Diferente do formulário de cadastro, aqui a ONG também pode mudar
+           o status manualmente (ex: marcar como "adotado" fora do fluxo normal
+           de solicitação, se a adoção aconteceu presencialmente). -->
+      <select name="status" class="border rounded-lg px-3 py-2 text-sm">
+        <option value="disponivel">Disponível</option>
+        <option value="em_processo">Em processo</option>
+        <option value="adotado">Adotado</option>
+      </select>
+      <textarea name="descricao" placeholder="Descrição" rows="3" class="border rounded-lg px-3 py-2 text-sm sm:col-span-2"></textarea>
+
+      <div class="flex gap-4 sm:col-span-2 text-sm flex-wrap">
+        <label class="flex items-center gap-1.5"><input type="checkbox" name="castrado" class="rounded"> Castrado</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" name="vacinado" class="rounded"> Vacinado</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" name="possui_deficiencia" class="rounded"> Necessidades especiais</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" name="srd" class="rounded"> SRD</label>
+      </div>
+
+      <button type="submit" class="bg-emerald-600 text-white font-semibold px-4 py-2.5 rounded-xl hover:bg-emerald-700 text-sm sm:col-span-2">
+        Salvar alterações
+      </button>
+      <p id="msg-editar" class="text-sm sm:col-span-2"></p>
+    </form>
+  </section>
+
+  <script src="/js/api.js"></script>
+  <script>
+    // Proteção de rota: só ONG logada pode editar pets.
+    if (!Sessao.logado() || !Sessao.ehOng()) {
+      window.location.href = "/pages/login.html";
+    }
+
+    // Pega o id do pet a partir da URL (ex: pet-editar.html?id=5).
+    const petId = new URLSearchParams(window.location.search).get("id");
+    const form = document.getElementById("form-editar-pet");
+    const carregando = document.getElementById("carregando");
+
+    function iconeEspecie(especie) {
+      if (especie === "cachorro") return "🐶";
+      if (especie === "gato") return "🐱";
+      return "🐾";
+    }
+
+    // Busca os dados atuais do pet na API e PRÉ-PREENCHE cada campo do
+    // formulário com esses valores, para a ONG só precisar alterar o que quiser.
+    async function carregarPet() {
+      if (!petId) {
+        carregando.textContent = "Pet não informado.";
+        return;
+      }
+      try {
+        const pet = await apiFetch(`/pets/${petId}`);
+
+        // form.nome, form.especie, etc. funcionam porque o navegador cria
+        // automaticamente essas propriedades a partir do atributo "name"
+        // de cada campo do formulário.
+        form.nome.value = pet.nome;
+        form.especie.value = pet.especie;
+        form.raca.value = pet.raca || "";
+        // "??" (nullish coalescing) só usa "" se pet.idade_anos for null/undefined
+        // (diferente de "||", que trocaria até o número 0 por "").
+        form.idade_anos.value = pet.idade_anos ?? "";
+        form.porte.value = pet.porte || "medio";
+        form.sexo.value = pet.sexo || "macho";
+        form.nivel_energia.value = pet.nivel_energia || "moderado";
+        form.status.value = pet.status;
+        form.descricao.value = pet.descricao || "";
+        // "!!" transforma 0/1 (como vem do banco) em false/true, que é o que
+        // a propriedade .checked de um checkbox espera.
+        form.castrado.checked = !!pet.castrado;
+        form.vacinado.checked = !!pet.vacinado;
+        form.possui_deficiencia.checked = !!pet.possui_deficiencia;
+        form.srd.checked = !!pet.srd;
+
+        document.getElementById("foto-atual-preview").innerHTML = pet.foto_url
+          ? `<img src="${pet.foto_url}" class="h-full w-full object-cover" alt="${pet.nome}">`
+          : iconeEspecie(pet.especie);
+
+        // Só agora, com tudo já preenchido, trocamos a mensagem de "carregando"
+        // pelo formulário de verdade — evita o usuário ver campos vazios
+        // "piscando" antes de serem preenchidos.
+        carregando.classList.add("hidden");
+        form.classList.remove("hidden");
+      } catch (err) {
+        carregando.textContent = `Erro ao carregar pet: ${err.message}`;
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      // Assim como no formulário de cadastro, usamos FormData para poder
+      // enviar a nova foto (se alguma foi escolhida) junto com os outros campos.
+      const fd = new FormData(form);
+      fd.set("castrado", form.castrado.checked ? "1" : "0");
+      fd.set("vacinado", form.vacinado.checked ? "1" : "0");
+      fd.set("possui_deficiencia", form.possui_deficiencia.checked ? "1" : "0");
+      fd.set("srd", form.srd.checked ? "1" : "0");
+
+      const msg = document.getElementById("msg-editar");
+      try {
+        // PUT /api/pets/:id — o backend só atualiza a foto se um arquivo novo
+        // realmente tiver sido escolhido (veja arquivoRecebido() em routes/pets.js).
+        await apiFetch(`/pets/${petId}`, { method: "PUT", body: fd });
+        msg.className = "text-sm sm:col-span-2 text-emerald-600";
+        msg.textContent = "Alterações salvas com sucesso!";
+      } catch (err) {
+        msg.className = "text-sm sm:col-span-2 text-red-500";
+        msg.textContent = err.message;
+      }
+    });
+
+    carregarPet();
+  </script>
+</body>
+</html>
