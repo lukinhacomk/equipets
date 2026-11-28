@@ -3,7 +3,7 @@
 Projeto de TCC — Centro Paula Souza / ETEC de Lins
 Ensino Médio Integrado ao Técnico em Desenvolvimento de Sistemas
 
-Autores: Lucas Chiarapa Firmino, Lucas Gabriel Campos
+Autores: Lucas Chiarapa Firmino, 
 
 ## Sobre o projeto
 
