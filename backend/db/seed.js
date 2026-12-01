@@ -48,14 +48,14 @@ if (!jaExiste) {
 }
 
 // Mesma lógica acima, agora para o adotante de exemplo.
-const adotanteExiste = db.prepare("SELECT id FROM usuarios WHERE email = ?").get("adotante@equipets.com");
+const adotanteExiste = db.prepare("SELECT id FROM usuarios WHERE email = ?").get("maria@equipets.com");
 if (!adotanteExiste) {
   db.prepare(`
     INSERT INTO usuarios (nome, email, senha_hash, papel, telefone, cidade, estado, tipo_moradia, tem_area_externa, rotina, experiencia_com_pets, outros_animais)
     VALUES (?, ?, ?, 'adotante', ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     "Maria Adotante",
-    "adotante@equipets.com",
+    "maria@equipets.com",
     senhaHash,
     "(14) 98888-0000",
     "Lins",
@@ -66,7 +66,7 @@ if (!adotanteExiste) {
     "muita",       // experiência com pets
     0              // outros_animais = não
   );
-  console.log("Adotante de exemplo criado. login: adotante@equipets.com senha: 123456");
+  console.log("Adotante de exemplo criado. login: maria@equipets.com senha: 123456");
 }
 
 // Só cadastra os pets de exemplo se essa ONG ainda não tiver nenhum pet cadastrado.
